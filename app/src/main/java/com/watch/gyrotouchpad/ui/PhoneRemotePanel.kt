@@ -187,7 +187,8 @@ class PhoneRemotePanel(
                 val l = paddingLeft + if (row is KeyboardGridRow) extra else inset
                 if (l >= r) continue
                 val adjusted = row is KeyboardGridRow && row.setEdgeWidths(
-                    keyboardGrid.extendedFirstKey(fromLeft, r - paddingLeft, inset) - extra,
+                    if (isBoard && i in 2..5) (inset - extra).coerceAtLeast(0)
+                    else keyboardGrid.extendedFirstKey(fromLeft, r - paddingLeft, inset) - extra,
                     keyboardGrid.trailingLoss(x + r, r - paddingLeft - inset, referenceEnd)
                 )
                 if (adjusted || row.left != l || row.right != r) {
@@ -1944,7 +1945,7 @@ class PhoneRemotePanel(
         val kbdCard = LinearLayout(context).apply {
             orientation = VERTICAL
             background = pillDrawable(COLOR_SURFACE, dp(16))
-            setPadding(dp(9), dp(9), dp(9), dp(9))
+            setPadding(0, dp(9), 0, dp(9))
             layoutParams = LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -2007,14 +2008,31 @@ class PhoneRemotePanel(
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 background = keycap(COLOR_SURFACE_VARIANT, 8)
-                setPadding(dp(10), 0, dp(10), 0)
+                setPadding(0, 0, 0, 0)
+                setAutoSizeTextTypeUniformWithConfiguration(8, 11, 1, TypedValue.COMPLEX_UNIT_SP)
+                maxLines = 1
                 layoutParams = LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 ).apply { marginEnd = dp(4) }
-                minimumWidth = dp(40)
+                minimumWidth = 0
                 setOnClickListener { fireKeyboardKey(vk) }
             })
+        }
+        fnScroll.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+            val width = right - left
+            if (width > 0) {
+                val gap = dp(4)
+                val count = if (width >= dp(320)) 9 else 7
+                val space = width - (count - 1) * gap
+                for (i in 0 until fnRow.childCount) {
+                    val key = fnRow.getChildAt(i)
+                    val target = space / count + if (i % count < space % count) 1 else 0
+                    if (key.layoutParams.width != target) {
+                        key.layoutParams = key.layoutParams.apply { this.width = target }
+                    }
+                }
+            }
         }
         fnScroll.addView(fnRow)
         kbdCard.addView(fnScroll)
@@ -2175,25 +2193,25 @@ class PhoneRemotePanel(
 
         // Row 3: Tab, Q..P, {/[, }/], |/\
         val r3 = landRow(1.1f)
-        val r3Keys = mutableListOf(Triple("Tab", 0x09, 1.65f))
+        val r3Keys = mutableListOf(Triple("Tab", 0x09, 1.75f))
         for (ch in listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P")) {
             r3Keys.add(Triple(ch, ch[0].code, 1f))
         }
         r3Keys.add(Triple("{\n[", 0xDB, 1f))
         r3Keys.add(Triple("}\n]", 0xDD, 1f))
-        r3Keys.add(Triple("|\n\\", 0xDC, 1.35f))
+        r3Keys.add(Triple("|\n\\", 0xDC, 1.25f))
         addKeys(r3, r3Keys)
         board.addView(r3)
 
         // Row 4: Caps, A..L, :/;, "/', ↵ 回车
         val r4 = landRow(1.1f)
-        val r4Keys = mutableListOf(Triple("Caps", 0x14, 1.95f))
+        val r4Keys = mutableListOf(Triple("Caps", 0x14, 2f))
         for (ch in listOf("A", "S", "D", "F", "G", "H", "J", "K", "L")) {
             r4Keys.add(Triple(ch, ch[0].code, 1f))
         }
         r4Keys.add(Triple(":\n;", 0xBA, 1f))
         r4Keys.add(Triple("\"\n'", 0xDE, 1f))
-        r4Keys.add(Triple("Enter", 0x0D, 2.05f))
+        r4Keys.add(Triple("Enter", 0x0D, 2f))
         addKeys(r4, r4Keys)
         board.addView(r4)
 
